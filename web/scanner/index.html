@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>UNsCRYPTED | Attendance Scanner</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Outfit:wght@300;400;600;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050508;
+            --neon: #00ff66;
+            --neon-glow: rgba(0, 255, 102, 0.3);
+            --cyan: #00f0ff;
+            --red: #ff3344;
+            --amber: #ffaa00;
+            --glass: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        body {
+            background: var(--bg);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden
+        }
+
+        /* PIN GATE */
+        .pin-gate {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            transition: opacity .4s
+        }
+
+        .pin-gate.hidden {
+            opacity: 0;
+            pointer-events: none
+        }
+
+        .pin-gate h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--neon);
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+            text-shadow: 0 0 15px var(--neon-glow)
+        }
+
+        .pin-gate .subtitle {
+            font-size: .8rem;
+            color: rgba(255, 255, 255, .4);
+            letter-spacing: 2px;
+            margin-bottom: 30px
+        }
+
+        .pin-dots {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px
+        }
+
+        .pin-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 102, .3);
+            transition: all .2s
+        }
+
+        .pin-dot.filled {
+            background: var(--neon);
+            border-color: var(--neon);
+            box-shadow: 0 0 10px var(--neon)
+        }
+
+        .pin-dot.error {
+            background: var(--red);
+            border-color: var(--red);
+            box-shadow: 0 0 10px var(--red)
+        }
+
+        .pin-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 72px);
+            gap: 12px
+        }
+
+        .pin-key {
+            width: 72px;
+            height: 56px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, .04);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+            -webkit-tap-highlight-color: transparent
+        }
+
+        .pin-key:active {
+            background: var(--neon);
+            color: #000;
+            transform: scale(.95)
+        }
+
+        .pin-key.wide {
+            grid-column: span 2;
+            width: auto
+        }
+
+        .pin-key.del {
+            font-size: .9rem;
+            color: rgba(255, 255, 255, .5)
+        }
+
+        .pin-error-msg {
+            color: var(--red);
+            font-size: .8rem;
+            margin-top: 15px;
+            height: 20px;
+            letter-spacing: 1px
+        }
+
+        /* SCANNER UI */
+        .scanner-app {
+            display: none;
+            flex-direction: column;
+            min-height: 100vh
+        }
+
+        .scanner-app.active {
+            display: flex
+        }
+
+        .app-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0, 0, 0, .5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100
+        }
+
+        .app-header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: .85rem;
+            color: var(--neon);
+            letter-spacing: 2px
+        }
+
+        .scan-count {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .75rem;
+            color: rgba(255, 255, 255, .4);
+            letter-spacing: 1px
+        }
+
+        .scan-count span {
+            color: var(--neon)
+        }
+
+        /* Camera */
+        .camera-section {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto
+        }
+
+        #reader {
+            width: 100% !important;
+            border: none !important;
+            background: transparent !important
+        }
+
+        #reader video {
+            border-radius: 0 !important
+        }
+
+        #reader__dashboard_section_csr {
+            padding: 10px !important
+        }
+
+        #reader__dashboard_section_csr button {
+            background: var(--neon) !important;
+            color: #000 !important;
+            border: none !important;
+            padding: 8px 16px !important;
+            border-radius: 6px !important;
+            font-weight: 600 !important;
+            cursor: pointer !important;
+            font-family: 'Outfit', sans-serif !important
+        }
+
+        #reader__dashboard_section_csr select {
+            background: #1a1a2e !important;
+            color: #fff !important;
+            border: 1px solid var(--border) !important;
+            border-radius: 6px !important;
+            padding: 6px !important
+        }
+
+        /* Manual entry */
+        .manual-section {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border)
+        }
+
+        .manual-toggle {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .75rem;
+            color: rgba(255, 255, 255, .4);
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-align: center;
+            padding: 8px;
+            transition: color .2s
+        }
+
+        .manual-toggle:hover {
+            color: var(--neon)
+        }
+
+        .manual-form {
+            display: none;
+            margin-top: 12px
+        }
+
+        .manual-form.open {
+            display: flex;
+            gap: 8px
+        }
+
+        .manual-form input {
+            flex: 1;
+            background: rgba(255, 255, 255, .05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .85rem
+        }
+
+        .manual-form input:focus {
+            outline: none;
+            border-color: var(--neon)
+        }
+
+        .manual-form button {
+            background: var(--neon);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Outfit', sans-serif;
+            white-space: nowrap
+        }
+
+        /* Scan History */
+        .history {
+            padding: 16px 20px;
+            flex: 1
+        }
+
+        .history h2 {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .75rem;
+            color: rgba(255, 255, 255, .3);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 14px;
+            background: var(--glass);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            animation: slideIn .3s ease
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        .history-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0
+        }
+
+        .history-icon.ok {
+            background: rgba(0, 255, 102, .1);
+            color: var(--neon)
+        }
+
+        .history-icon.fail {
+            background: rgba(255, 51, 68, .1);
+            color: var(--red)
+        }
+
+        .history-icon.dup {
+            background: rgba(255, 170, 0, .1);
+            color: var(--amber)
+        }
+
+        .history-info {
+            flex: 1;
+            min-width: 0
+        }
+
+        .history-name {
+            font-size: .85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .history-meta {
+            font-size: .7rem;
+            color: rgba(255, 255, 255, .35)
+        }
+
+        .history-time {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: .7rem;
+            color: rgba(255, 255, 255, .25);
+            flex-shrink: 0
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: rgba(255, 255, 255, .2);
+            font-size: .85rem
+        }
+
+        /* Result Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            backdrop-filter: blur(4px);
+            display: none;
+            z-index: 500;
+            animation: fadeIn .2s
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0
+            }
+
+            to {
+                opacity: 1
+            }
+        }
+
+        .result-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(12, 12, 18, .97);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 20px 20px 0 0;
+            padding: 28px 24px 24px;
+            animation: slideUp .3s cubic-bezier(.16, 1, .3, 1)
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%)
+            }
+
+            to {
+                transform: none
+            }
+        }
+
+        .result-status {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 6px
+        }
+
+        .result-status.ok {
+            color: var(--neon);
+            text-shadow: 0 0 15px var(--neon-glow)
+        }
+
+        .result-status.fail {
+            color: var(--red)
+        }
+
+        .result-status.dup {
+            color: var(--amber)
+        }
+
+        .result-msg {
+            font-size: .85rem;
+            color: rgba(255, 255, 255, .5);
+            margin-bottom: 16px
+        }
+
+        .result-name {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 16px
+        }
+
+        .result-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .8rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, .08);
+            color: #fff;
+            transition: all .2s
+        }
+
+        .result-btn:active {
+            transform: scale(.98);
+            background: rgba(255, 255, 255, .12)
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- PIN GATE -->
+    <div class="pin-gate" id="pinGate">
+        <h1>UNSCRYPTED</h1>
+        <div class="subtitle">STAFF SCANNER ACCESS</div>
+        <div class="pin-dots" id="pinDots">
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+            <div class="pin-dot"></div>
+        </div>
+        <div class="pin-pad" id="pinPad">
+            <button class="pin-key" onclick="pinInput('1')">1</button>
+            <button class="pin-key" onclick="pinInput('2')">2</button>
+            <button class="pin-key" onclick="pinInput('3')">3</button>
+            <button class="pin-key" onclick="pinInput('4')">4</button>
+            <button class="pin-key" onclick="pinInput('5')">5</button>
+            <button class="pin-key" onclick="pinInput('6')">6</button>
+            <button class="pin-key" onclick="pinInput('7')">7</button>
+            <button class="pin-key" onclick="pinInput('8')">8</button>
+            <button class="pin-key" onclick="pinInput('9')">9</button>
+            <button class="pin-key del" onclick="pinDelete()">DEL</button>
+            <button class="pin-key" onclick="pinInput('0')">0</button>
+            <button class="pin-key del" onclick="pinClear()">CLR</button>
+        </div>
+        <div class="pin-error-msg" id="pinError"></div>
+    </div>
+
+    <!-- SCANNER APP -->
+    <div class="scanner-app" id="scannerApp">
+        <div class="app-header">
+            <h1>SCANNER</h1>
+            <div class="scan-count">SCANNED: <span id="scanTotal">0</span></div>
+        </div>
+
+        <div class="camera-section">
+            <div id="reader"></div>
+        </div>
+
+        <div class="manual-section">
+            <div class="manual-toggle" onclick="toggleManual()">// MANUAL ENTRY — TAP TO OPEN</div>
+            <div class="manual-form" id="manualForm">
+                <input type="text" id="manualId" placeholder="Registration ID or Code">
+                <button onclick="manualScan()">SCAN</button>
+            </div>
+        </div>
+
+        <div class="history">
+            <h2>Scan History</h2>
+            <div class="history-list" id="historyList">
+                <div class="empty-state">No scans yet. Point camera at a QR code.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT MODAL -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="result-card">
+            <div class="result-status" id="resStatus"></div>
+            <div class="result-msg" id="resMsg"></div>
+            <div class="result-name" id="resName"></div>
+            <button class="result-btn" onclick="closeModal()">CONTINUE SCANNING</button>
+        </div>
+    </div>
+
+    <script>
+        // The PIN is checked by process.php (SCANNER_PIN in config.php), not here.
+        let enteredPin = '';
+        let html5QrCode = null;
+        let scanCount = 0;
+        let recentScans = new Set();
+        let scanHistory = [];
+
+        // ── PIN GATE ──
+        function pinInput(d) {
+            if (enteredPin.length >= 4) return;
+            enteredPin += d;
+            updateDots();
+            if (enteredPin.length === 4) {
+                setTimeout(async () => {
+                    let pinOk = false;
+                    try {
+                        const r = await fetch('process.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'login', pin: enteredPin })
+                        });
+                        pinOk = (await r.json()).ok === true;
+                    } catch (e) { pinOk = false; }
+                    if (pinOk) {
+                        document.getElementById('pinGate').classList.add('hidden');
+                        document.getElementById('scannerApp').classList.add('active');
+                        setTimeout(() => { document.getElementById('pinGate').style.display = 'none'; initScanner(); }, 400);
+                    } else {
+                        const dots = document.querySelectorAll('.pin-dot');
+                        dots.forEach(d => { d.classList.remove('filled'); d.classList.add('error'); });
+                        document.getElementById('pinError').textContent = 'ACCESS DENIED';
+                        if (navigator.vibrate) navigator.vibrate(200);
+                        setTimeout(() => { enteredPin = ''; updateDots(); document.getElementById('pinError').textContent = ''; }, 800);
+                    }
+                }, 200);
+            }
+        }
+        function pinDelete() { enteredPin = enteredPin.slice(0, -1); updateDots(); }
+        function pinClear() { enteredPin = ''; updateDots(); }
+        function updateDots() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((d, i) => { d.classList.toggle('filled', i < enteredPin.length); d.classList.remove('error'); });
+        }
+
+        // ── SCANNER ──
+        function initScanner() {
+            html5QrCode = new Html5Qrcode("reader");
+            Html5Qrcode.getCameras().then(devices => {
+                if (devices && devices.length) {
+                    html5QrCode.start(
+                        { facingMode: "environment" },
+                        { fps: 10, qrbox: { width: 250, height: 250 } },
+                        onScanSuccess
+                    );
+                }
+            }).catch(() => { alert("Camera access required for scanning."); });
+        }
+
+        function onScanSuccess(decodedText) {
+            if (recentScans.has(decodedText)) return;
+            recentScans.add(decodedText);
+            setTimeout(() => recentScans.delete(decodedText), 5000);
+            html5QrCode.pause();
+            if (navigator.vibrate) navigator.vibrate(100);
+            processScan(decodedText);
+        }
+
+        async function processScan(data) {
+            let regId = "", name = "";
+            try {
+                if (data.includes('/clearance/')) {
+                    const url = new URL(data);
+                    regId = url.searchParams.get('id') || "";
+                    name = decodeURIComponent(url.searchParams.get('name') || 'Participant');
+                } else if (data.includes(',')) {
+                    const parts = data.split(',');
+                    regId = parts[0].replace('ID:', '').trim();
+                    name = decodeURIComponent(parts[1].replace('Name:', '').trim());
+                } else {
+                    regId = data.trim();
+                    name = 'Participant';
+                }
+            } catch (e) {
+                showResult('fail', 'SCAN ERROR', 'Invalid QR code format.', '');
+                return;
+            }
+
+            showResult('', 'PROCESSING...', `Verifying ${name}...`, name);
+
+            try {
+                const resp = await fetch('process.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ registration_id: regId, name: name })
+                });
+                const result = await resp.json();
+                if (result.ok) {
+                    showResult('ok', '✓ ACCESS GRANTED', result.message || 'Attendance recorded.', name);
+                    addHistory(name, 'ok', 'Checked in');
+                } else {
+                    const isDup = (result.error || '').includes('already');
+                    showResult(isDup ? 'dup' : 'fail', isDup ? '⚡ ALREADY ATTENDED' : '✕ ACCESS DENIED', result.error || 'Unknown error.', name);
+                    addHistory(name, isDup ? 'dup' : 'fail', isDup ? 'Duplicate' : 'Denied');
+                }
+            } catch (e) {
+                showResult('fail', '✕ NETWORK ERROR', 'Could not reach server. Check connection.', name);
+                addHistory(name || 'Unknown', 'fail', 'Network error');
+            }
+        }
+
+        function showResult(type, status, msg, name) {
+            const el = document.getElementById('modalOverlay');
+            document.getElementById('resStatus').textContent = status;
+            document.getElementById('resStatus').className = 'result-status ' + type;
+            document.getElementById('resMsg').textContent = msg;
+            document.getElementById('resName').textContent = name;
+            el.classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+            if (html5QrCode) html5QrCode.resume();
+        }
+
+        function addHistory(name, type, meta) {
+            scanCount++;
+            document.getElementById('scanTotal').textContent = scanCount;
+            const icons = { ok: '✓', fail: '✕', dup: '⚡' };
+            const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const list = document.getElementById('historyList');
+            if (scanCount === 1) list.innerHTML = '';
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            // name comes from the scanned QR, so escape it before using innerHTML
+            name = String(name).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            item.innerHTML = `<div class="history-icon ${type}">${icons[type]}</div><div class="history-info"><div class="history-name">${name}</div><div class="history-meta">${meta}</div></div><div class="history-time">${now}</div>`;
+            list.prepend(item);
+            if (list.children.length > 25) list.removeChild(list.lastChild);
+        }
+
+        function toggleManual() {
+            document.getElementById('manualForm').classList.toggle('open');
+            const inp = document.getElementById('manualId');
+            if (document.getElementById('manualForm').classList.contains('open')) inp.focus();
+        }
+
+        function manualScan() {
+            const val = document.getElementById('manualId').value.trim();
+            if (!val) return;
+            document.getElementById('manualId').value = '';
+            if (html5QrCode) html5QrCode.pause();
+            processScan(val);
+        }
+    </script>
+</body>
+
+</html>

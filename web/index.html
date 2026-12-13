@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNsCRYPTED | Secure Gateway</title>
+    <meta name="description"
+        content="UNsCRYPTED Hackathon — Secure terminal gateway. Access the classified payload via your system terminal.">
+    <link rel="icon" type="image/png" href="Generation_Alpha_Logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --neon: #00ff66;
+            --neon-dim: rgba(0, 255, 102, 0.4);
+            --neon-glow: rgba(0, 255, 102, 0.15);
+            --bg: #030a04;
+            --panel: rgba(4, 16, 6, 0.8);
+            --red: #ff3333;
+            --amber: #ffaa00;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--neon);
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Matrix rain canvas */
+        #matrixBg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+
+        /* CRT scanline overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.15) 2px,
+                    rgba(0, 0, 0, 0.15) 4px);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        /* Flicker */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 255, 102, 0.01);
+            z-index: 999;
+            pointer-events: none;
+            animation: flicker 0.1s infinite;
+        }
+
+        @keyframes flicker {
+
+            0%,
+            100% {
+                opacity: 0.02;
+            }
+
+            50% {
+                opacity: 0.04;
+            }
+        }
+
+        .container {
+            max-width: 720px;
+            width: 100%;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* Status header */
+        .sys-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            font-size: 0.75rem;
+            color: var(--neon-dim);
+            letter-spacing: 2px;
+        }
+
+        .sys-header .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--neon);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--neon);
+            animation: pulse 1.4s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from {
+                opacity: 0.4;
+                box-shadow: 0 0 4px var(--neon);
+            }
+
+            to {
+                opacity: 1;
+                box-shadow: 0 0 12px var(--neon);
+            }
+        }
+
+        /* Terminal text area */
+        #terminal-text {
+            white-space: pre-wrap;
+            line-height: 1.7;
+            font-size: 1.1rem;
+            text-shadow: 0 0 6px var(--neon-glow);
+            min-height: 120px;
+            padding: 0 5px;
+        }
+
+        #terminal-text .warn {
+            color: var(--red);
+            text-shadow: 0 0 8px rgba(255, 51, 51, 0.5);
+        }
+
+        #terminal-text .amber {
+            color: var(--amber);
+        }
+
+        #terminal-text .dim {
+            color: rgba(0, 255, 102, 0.5);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1.1rem;
+            background: var(--neon);
+            vertical-align: bottom;
+            animation: blink 0.8s step-end infinite;
+            box-shadow: 0 0 8px var(--neon);
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* OS Toggle Tabs */
+        .os-tabs {
+            display: flex;
+            gap: 0;
+            margin-top: 28px;
+            margin-bottom: 0;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.6s, transform 0.6s;
+        }
+
+        .os-tabs.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .os-tab {
+            flex: 1;
+            padding: 12px 16px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            border: 1px solid var(--neon-dim);
+            background: transparent;
+            color: var(--neon-dim);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .os-tab:first-child {
+            border-radius: 6px 0 0 0;
+            border-right: none;
+        }
+
+        .os-tab:last-child {
+            border-radius: 0 6px 0 0;
+        }
+
+        .os-tab.active {
+            background: rgba(0, 255, 102, 0.08);
+            color: var(--neon);
+            border-color: var(--neon);
+            text-shadow: 0 0 6px var(--neon-glow);
+        }
+
+        .os-tab:hover:not(.active) {
+            background: rgba(0, 255, 102, 0.03);
+            color: rgba(0, 255, 102, 0.7);
+        }
+
+        .os-tab svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* Command Box */
+        .command-box {
+            background: var(--panel);
+            border: 1px solid var(--neon-dim);
+            border-top: none;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.6s, transform 0.6s, background 0.3s, box-shadow 0.3s;
+            position: relative;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .command-box.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .command-box:hover {
+            background: rgba(0, 255, 102, 0.06);
+            box-shadow: 0 0 25px var(--neon-glow), inset 0 0 15px rgba(0, 255, 102, 0.03);
+        }
+
+        .command-box:active {
+            transform: scale(0.99);
+        }
+
+        .cmd-instructions {
+            font-size: 0.78rem;
+            color: rgba(0, 255, 102, 0.5);
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .command-code {
+            font-size: 0.95rem;
+            word-break: break-all;
+            color: #ffffff;
+            text-shadow: 0 0 5px rgba(255, 255, 255, 0.4);
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px dashed rgba(0, 255, 102, 0.25);
+            border-radius: 4px;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .copy-hint {
+            margin-top: 14px;
+            font-size: 0.8rem;
+            color: rgba(0, 255, 102, 0.6);
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            transition: color 0.3s;
+        }
+
+        .copy-success-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--neon);
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            border-radius: 0 0 6px 6px;
+        }
+
+        .copy-success-overlay.show {
+            opacity: 1;
+        }
+
+        /* Post-apocalyptic footer flavor */
+        .footer-lore {
+            margin-top: 30px;
+            font-size: 0.7rem;
+            color: rgba(0, 255, 102, 0.25);
+            text-align: center;
+            letter-spacing: 1.5px;
+            line-height: 1.8;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            #terminal-text {
+                font-size: 0.95rem;
+                min-height: 100px;
+            }
+
+            .command-code {
+                font-size: 0.82rem;
+                padding: 10px 12px;
+            }
+
+            .os-tab {
+                font-size: 0.78rem;
+                padding: 10px 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            #terminal-text {
+                font-size: 0.85rem;
+                line-height: 1.6;
+            }
+
+            .command-code {
+                font-size: 0.72rem;
+                padding: 10px;
+            }
+
+            .os-tab {
+                font-size: 0.72rem;
+                padding: 10px 8px;
+                gap: 5px;
+                letter-spacing: 1px;
+            }
+
+            .os-tab svg {
+                width: 14px;
+                height: 14px;
+            }
+
+            .cmd-instructions {
+                font-size: 0.7rem;
+            }
+
+            .copy-hint {
+                font-size: 0.72rem;
+            }
+
+            .sys-header {
+                font-size: 0.65rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixBg"></canvas>
+
+    <div class="container">
+        <div class="sys-header">
+            <span class="dot"></span>
+            <span>UPLINK ACTIVE — SECTOR GAP-2026</span>
+        </div>
+
+        <div id="terminal-text"></div><span class="cursor" id="cursor"></span>
+
+        <!-- OS Toggle -->
+        <div class="os-tabs" id="osTabs">
+            <button class="os-tab" id="tabWin" onclick="switchOS('win')">
+                <svg viewBox="0 0 24 24">
+                    <path d="M3 12V6.75l6-1V12H3zm7-6.5L21 3v9h-11V5.5zM3 13h6v6.25l-6-1V13zm7 0h11v9l-11-2V13z" />
+                </svg>
+                Windows
+            </button>
+            <button class="os-tab" id="tabMac" onclick="switchOS('mac')">
+                <svg viewBox="0 0 24 24">
+                    <path
+                        d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
+                </svg>
+                Mac / Linux
+            </button>
+        </div>
+
+        <!-- Command Box -->
+        <div class="command-box" id="copyBox" onclick="copyToClipboard()">
+            <div class="cmd-instructions" id="cmdInstructions"></div>
+            <div class="command-code" id="cmdLine"></div>
+            <div class="copy-hint" id="copyHint">[ TAP TO COPY TO CLIPBOARD ]</div>
+            <div class="copy-success-overlay" id="copySuccess">PAYLOAD COPIED. EXECUTE IN TERMINAL.</div>
+        </div>
+    </div>
+
+    <div class="footer-lore">
+        // TRANSMISSION ORIGIN: SECTOR-07 WASTELAND RELAY<br>
+        // LAST AUTHENTICATED BROADCAST — ENCRYPTED CHANNEL
+    </div>
+
+    <script>
+        // ── Matrix Rain ──
+        const canvas = document.getElementById('matrixBg');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        const chars = '01アイウエオカキクケコ$#@%&';
+        const fontSize = 14;
+        let drops = Array(Math.floor(window.innerWidth / fontSize)).fill(1);
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(3, 10, 4, 0.06)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff66';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const t = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(t, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 40);
+
+        // ── Elements ──
+        const textEl = document.getElementById('terminal-text');
+        const copyBox = document.getElementById('copyBox');
+        const cmdLine = document.getElementById('cmdLine');
+        const cmdInstructions = document.getElementById('cmdInstructions');
+        const copyHint = document.getElementById('copyHint');
+        const osTabs = document.getElementById('osTabs');
+
+        // ── OS Detection ──
+        const ua = navigator.userAgent.toLowerCase();
+        const isMacOrLinux = ua.includes('mac') || ua.includes('linux') || ua.includes('android');
+        let currentOS = isMacOrLinux ? 'mac' : 'win';
+
+        const winCmd = 'powershell -noprofile -c "iex(iwr -UseBasicParsing https://unscrypted.thegenerationalpha.com/u.ps1)"';
+        const macCmd = 'curl -sL https://unscrypted.thegenerationalpha.com/u.sh | bash';
+
+        function switchOS(os) {
+            currentOS = os;
+            document.getElementById('tabWin').classList.toggle('active', os === 'win');
+            document.getElementById('tabMac').classList.toggle('active', os === 'mac');
+
+            if (os === 'win') {
+                cmdLine.textContent = winCmd;
+                cmdInstructions.textContent = '// OPEN WINDOWS POWERSHELL → PASTE → HIT ENTER';
+            } else {
+                cmdLine.textContent = macCmd;
+                cmdInstructions.textContent = '// OPEN TERMINAL APP → PASTE → HIT ENTER';
+            }
+        }
+
+        // ── Typing Sequence (Post-Apocalyptic) ──
+        const sequence = [
+            { text: "SECTOR BREACH DETECTED. Standard web channels compromised.", cls: "warn", delay: 900 },
+            { text: "Routing through wasteland relay network...", cls: "", delay: 800 },
+            { text: "Signal lock acquired. Source verified.", cls: "", delay: 700 },
+            { text: "...", cls: "dim", delay: 600 },
+            { text: "Secure terminal uplink available.", cls: "", delay: 1000 },
+            { text: "Copy the command below. Execute it in your system terminal.", cls: "amber", delay: 800 }
+        ];
+
+        let seqIdx = 0;
+
+        function typeLine(text, cls, idx, cb) {
+            if (idx < text.length) {
+                if (idx === 0 && cls) {
+                    textEl.innerHTML += `<span class="${cls}">`;
+                }
+                textEl.innerHTML = textEl.innerHTML.replace(/<\/span>$/, '') +
+                    text.charAt(idx) + (cls ? '</span>' : '');
+                setTimeout(() => typeLine(text, cls, idx + 1, cb), Math.random() * 25 + 15);
+            } else {
+                textEl.innerHTML += "\n";
+                cb();
+            }
+        }
+
+        function runSequence() {
+            if (seqIdx < sequence.length) {
+                const item = sequence[seqIdx];
+                typeLine(item.text, item.cls, 0, () => {
+                    seqIdx++;
+                    setTimeout(runSequence, item.delay);
+                });
+            } else {
+                setTimeout(() => {
+                    switchOS(currentOS);
+                    osTabs.classList.add('visible');
+                    copyBox.classList.add('visible');
+                }, 400);
+            }
+        }
+
+        // ── Copy ──
+        function copyToClipboard() {
+            const cmd = currentOS === 'win' ? winCmd : macCmd;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cmd).then(showCopied).catch(fallbackCopy);
+            } else {
+                fallbackCopy();
+            }
+        }
+
+        function showCopied() {
+            const el = document.getElementById('copySuccess');
+            el.classList.add('show');
+            setTimeout(() => {
+                el.classList.remove('show');
+                copyHint.textContent = currentOS === 'win'
+                    ? '[ COPIED. OPEN POWERSHELL AND PASTE. ]'
+                    : '[ COPIED. OPEN TERMINAL AND PASTE. ]';
+            }, 1800);
+        }
+
+        function fallbackCopy() {
+            const cmd = currentOS === 'win' ? winCmd : macCmd;
+            const ta = document.createElement('textarea');
+            ta.value = cmd;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showCopied(); }
+            catch (e) { copyHint.textContent = '[ COPY FAILED. SELECT AND COPY MANUALLY. ]'; }
+            document.body.removeChild(ta);
+        }
+
+        // ── Boot ──
+        setTimeout(runSequence, 800);
+    </script>
+
+</body>
+
+</html>

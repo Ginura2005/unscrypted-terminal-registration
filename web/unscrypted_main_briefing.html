@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNSCRYPTED 2035 - Disaster Recovery</title>
+
+    <!-- Clean, modern fonts: Inter for primary text, JetBrains Mono for technical accents -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* High-end dark theme palette */
+            --bg-base: #050505;
+            --bg-surface: #111111;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A1A1AA; /* Subtle gray */
+            --accent-cyan: #00E5FF;
+            --accent-red: #FF3366;
+            --accent-amber: #FFB020;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Hide scrollbars for presentation */
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ambient Background Glow */
+        .ambient-glow {
+            position: fixed;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80vw;
+            height: 50vh;
+            background: radial-gradient(ellipse at center, rgba(0, 229, 255, 0.03) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Top Bar Meta Information */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 60px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            z-index: 100;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+
+        .top-bar .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-cyan);
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 10px var(--accent-cyan);
+            animation: pulse 2s infinite;
+        }
+
+        /* Presentation Container */
+        .presentation {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        /* Individual Slide Structure */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(20px) scale(0.98);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Content Wrapper - Keeps text perfectly sized and centered */
+        .content-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            padding: 0 60px;
+        }
+
+        /* Typography Specs */
+        h1 {
+            font-size: 72px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 48px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin-bottom: 32px;
+        }
+
+        p {
+            font-size: 24px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 24px;
+            font-weight: 400;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* UI Elements */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 32px;
+            border: 1px solid var(--border-color);
+        }
+
+        .badge.cyan { color: var(--accent-cyan); border-color: rgba(0, 229, 255, 0.3); background: rgba(0, 229, 255, 0.05); }
+        .badge.red { color: var(--accent-red); border-color: rgba(255, 51, 102, 0.3); background: rgba(255, 51, 102, 0.05); }
+        .badge.amber { color: var(--accent-amber); border-color: rgba(255, 176, 32, 0.3); background: rgba(255, 176, 32, 0.05); }
+
+        /* Grid Layouts for Content Slides */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+
+        .grid-2.align-start {
+            align-items: flex-start;
+        }
+
+        /* Info Cards */
+        .info-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 40px;
+        }
+
+        .info-card h4 {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        ul.feature-list {
+            list-style: none;
+        }
+
+        ul.feature-list li {
+            position: relative;
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            padding-left: 24px;
+            line-height: 1.5;
+        }
+
+        ul.feature-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 10px;
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent-cyan);
+            border-radius: 50%;
+        }
+
+        /* Progress Indicator */
+        .progress-container {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--border-color);
+            transition: background-color 0.3s;
+            cursor: pointer;
+        }
+
+        .progress-dot.active {
+            background-color: var(--text-primary);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.4); }
+            70% { opacity: 0.7; box-shadow: 0 0 0 10px rgba(0, 229, 255, 0); }
+            100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0, 229, 255, 0); }
+        }
+
+        /* Helper Utilities */
+        .text-cyan { color: var(--accent-cyan); }
+        .text-red { color: var(--accent-red); }
+        .text-amber { color: var(--accent-amber); }
+        .mt-8 { margin-top: 32px; }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow"></div>
+
+    <div class="top-bar">
+        <div><span class="status-dot"></span>SYS_UPLINK: SQ_HUB_BUNKER</div>
+        <div>PROT: CORE_RESTORE</div>
+        <div>YEAR: 2035</div>
+    </div>
+
+    <div class="presentation" id="presentation">
+
+        <!-- SLIDE 1: TITLE -->
+        <div class="slide active">
+            <div class="content-wrapper" style="text-align: center;">
+                <div class="badge cyan">System Initialization</div>
+                <h1>UNSCRYPTED</h1>
+                <p style="font-size: 28px; max-width: 600px; margin: 0 auto;">Disaster Recovery Protocol</p>
+                
+                <div class="info-card mt-8 mono" style="max-width: 500px; margin: 60px auto 0; text-align: left; font-size: 14px; color: var(--text-secondary);">
+                    <div style="margin-bottom: 16px;">> Verifying life signs... <span class="text-cyan">25 CONFIRMED</span></div>
+                    <div style="margin-bottom: 16px;">> Main power grid... <span class="text-red">OFFLINE</span></div>
+                    <div style="margin-bottom: 16px;">> Core data structure... <span class="text-red">CORRUPTED</span></div>
+                    <div>> Initiating override... <span class="text-amber">AWAITING ARCHITECT</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: THE DISASTER -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="grid-2 align-start">
+                    <div>
+                        <div class="badge red">Class 5 Event</div>
+                        <h2>The Terminus Collapse</h2>
+                        <p>In 2030, a massive Coronal Mass Ejection struck Earth. It wasn't a nuclear war. It was a complete physical infrastructure wipeout.</p>
+                        <p>Society fractured, and the world went dark.</p>
+                    </div>
+                    <div>
+                        <ul class="feature-list">
+                            <li><strong class="text-amber">Geomagnetic Surge:</strong> High-voltage transformers melted instantly worldwide.</li>
+                            <li><strong class="text-amber">The Dark Age:</strong> National power grids collapsed within 72 hours.</li>
+                            <li><strong class="text-amber">Hardware Death:</strong> Data centers without independent analog backup systems were completely destroyed.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: THE BUNKER -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="grid-2 align-start">
+                    <div>
+                        <div class="badge cyan">Recovery Initiative</div>
+                        <h2>Project UNSCRYPTED</h2>
+                        <p>Anticipating the collapse, an automated failsafe was constructed deep beneath Colombo.</p>
+                        <p>You are standing inside the only intact infrastructure left.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4 class="text-cyan">The Microsoft Core</h4>
+                        <ul class="feature-list mt-8">
+                            <li><strong class="text-primary">Grid-Isolated Vault:</strong> Engineered to withstand terminal geomagnetic currents.</li>
+                            <li><strong class="text-primary">Equatorial Positioning:</strong> Geographically placed to evade northern hemisphere storms.</li>
+                            <li><strong class="text-primary">Severed Uplinks:</strong> External physical connections were cut in 2026 to protect the core data.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: CURRENT STATE -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="grid-2 align-start">
+                    <div>
+                        <div class="badge amber">Resource Scarcity</div>
+                        <h2>Starting From Zero</h2>
+                        <h1 class="text-red mono" style="font-size: 80px; margin: 40px 0;">[BATT: 0%]</h1>
+                        <p>You have survived the wasteland for five years. Every battery is drained. Every solar array is fried.</p>
+                    </div>
+                    <div style="padding-top: 60px;">
+                        <div class="info-card border-amber">
+                            <h4 class="text-amber">The Mission</h4>
+                            <p style="margin-bottom: 0; font-size: 20px;">We have the raw servers in this room, but zero operating systems and no APIs. You must reverse-engineer the old-world tech and write the logic to reactivate the Microsoft Core.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: STAKES (General Audience Version) -->
+        <div class="slide">
+            <div class="content-wrapper" style="text-align: center;">
+                <div class="badge cyan">Infrastructure Rebuild</div>
+                <h2>The Ultimate Stakes</h2>
+                <p style="max-width: 800px; margin: 0 auto;">We only have enough auxiliary power to support <strong class="text-cyan">ONE</strong> master architecture. Every team will build, but only one will integrate.</p>
+                
+                <div class="info-card mt-8" style="max-width: 650px; margin: 60px auto 0; text-align: left;">
+                    <h4 class="text-primary">There is no second place</h4>
+                    <ul class="feature-list mt-8" style="margin-bottom: 0;">
+                        <li>The winning team earns the title of <strong class="text-cyan">Core Architect</strong> and total control of the grid.</li>
+                        <li>All remaining teams will be absorbed as <strong class="text-amber">Subordinate Nodes</strong>, reporting directly to the winner.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: RULES -->
+        <div class="slide">
+            <div class="content-wrapper" style="max-width: 900px; margin: 0 auto; text-align: center;">
+                <div class="badge amber">Operational Protocols</div>
+                <h2>Rules of the Wasteland</h2>
+                
+                <div class="info-card" style="text-align: left; margin-top: 40px;">
+                    <ul class="feature-list" style="margin-bottom: 0;">
+                        <li><strong class="text-amber">Analog Blueprints First:</strong> You do not touch a keyboard until your logic works perfectly on paper. We don't waste power on bad code.</li>
+                        <li><strong class="text-amber">Physical Hardware Degradation:</strong> The 2026 hardware is failing. When the alarm sounds, you must step away from terminals to manually stabilize fusion cells and coolant valves.</li>
+                        <li><strong class="text-amber">Consequences:</strong> Failing physical recovery tasks results in immediate coding time penalties.</li>
+                    </ul>
+                </div>
+
+                <p class="mono text-secondary" style="font-size: 14px; margin-top: 60px;">
+                    > OVERLORDS TO COMMAND CENTER. INITIATE PROTOCOL_
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Progress Indicator dynamically generated by JS -->
+    <div class="progress-container" id="progress"></div>
+
+    <!-- Presentation Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const slides = document.querySelectorAll('.slide');
+            const progressContainer = document.getElementById('progress');
+            let currentSlide = 0;
+
+            // Generate progress dots
+            slides.forEach((_, index) => {
+                const dot = document.createElement('div');
+                dot.classList.add('progress-dot');
+                if (index === 0) dot.classList.add('active');
+                
+                // Allow clicking dots to navigate
+                dot.addEventListener('click', () => goToSlide(index));
+                progressContainer.appendChild(dot);
+            });
+
+            const dots = document.querySelectorAll('.progress-dot');
+
+            function updateProgress() {
+                dots.forEach((dot, index) => {
+                    dot.classList.toggle('active', index === currentSlide);
+                });
+            }
+
+            function goToSlide(index) {
+                if (index < 0 || index >= slides.length) return;
+                
+                slides[currentSlide].classList.remove('active');
+                currentSlide = index;
+                slides[currentSlide].classList.add('active');
+                
+                updateProgress();
+            }
+
+            function nextSlide() {
+                if (currentSlide < slides.length - 1) {
+                    goToSlide(currentSlide + 1);
+                }
+            }
+
+            function prevSlide() {
+                if (currentSlide > 0) {
+                    goToSlide(currentSlide - 1);
+                }
+            }
+
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'Space' || e.key === 'Enter') {
+                    e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevSlide();
+                }
+            });
+
+            // Click navigation (Click right half to advance, left half to go back)
+            document.addEventListener('click', (e) => {
+                // Ignore clicks on the progress dots
+                if(e.target.classList.contains('progress-dot')) return;
+
+                const clickX = e.clientX;
+                const screenWidth = window.innerWidth;
+                
+                if (clickX > screenWidth / 2) {
+                    nextSlide();
+                } else {
+                    prevSlide();
+                }
+            });
+            // Remote control message listener
+            window.addEventListener('message', (e) => {
+                if (e.data && e.data.action === 'goToSlide') {
+                    goToSlide(e.data.index);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+<Files "validate.php">
+    Header set X-Robots-Tag "noindex, nofollow"
+</Files>
+
+<Files "config.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^data/ - [F,L]
+    RewriteRule ^lib/ - [F,L]
+    RewriteRule ^includes/ - [F,L]
+    
+    # Sector Clearance Pass Routing Engine
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^clearance/([A-Za-z0-9]+)$ clearance/index.php?code=$1 [QSA,L]
+</IfModule>

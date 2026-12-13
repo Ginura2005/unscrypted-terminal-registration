@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNSCRYPTED 2035 - Overlord Briefing</title>
+
+    <!-- Clean, modern fonts: Inter for primary text, JetBrains Mono for technical accents -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* CSS Reset & Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* High-end dark theme palette */
+            --bg-base: #050505;
+            --bg-surface: #111111;
+            --text-primary: #FFFFFF;
+            --text-secondary: #A1A1AA; /* Subtle gray */
+            --accent-cyan: #00E5FF;
+            --accent-red: #FF3366;
+            --accent-amber: #FFB020;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Hide scrollbars for presentation */
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Ambient Background Glow - Shifted to Amber for a "Restricted/Alert" vibe */
+        .ambient-glow {
+            position: fixed;
+            top: -20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80vw;
+            height: 50vh;
+            background: radial-gradient(ellipse at center, rgba(255, 176, 32, 0.03) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Top Bar Meta Information */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 60px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            z-index: 100;
+            letter-spacing: 1px;
+            pointer-events: none;
+        }
+
+        .top-bar .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent-amber);
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 10px var(--accent-amber);
+            animation: pulse 2s infinite;
+        }
+
+        /* Presentation Container */
+        .presentation {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
+        }
+
+        /* Individual Slide Structure */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(20px) scale(0.98);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Content Wrapper */
+        .content-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            padding: 0 60px;
+        }
+
+        /* Typography Specs */
+        h1 {
+            font-size: 72px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 48px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+            margin-bottom: 32px;
+        }
+
+        p {
+            font-size: 24px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin-bottom: 24px;
+            font-weight: 400;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* UI Elements */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 16px;
+            border-radius: 100px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 32px;
+            border: 1px solid var(--border-color);
+        }
+
+        .badge.cyan { color: var(--accent-cyan); border-color: rgba(0, 229, 255, 0.3); background: rgba(0, 229, 255, 0.05); }
+        .badge.red { color: var(--accent-red); border-color: rgba(255, 51, 102, 0.3); background: rgba(255, 51, 102, 0.05); }
+        .badge.amber { color: var(--accent-amber); border-color: rgba(255, 176, 32, 0.3); background: rgba(255, 176, 32, 0.05); }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+
+        .grid-2.align-start {
+            align-items: flex-start;
+        }
+
+        /* Info Cards */
+        .info-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 40px;
+        }
+        
+        /* Dependency warning cards */
+        .info-card.warning-card {
+            border-top: 2px solid var(--accent-amber);
+            background: linear-gradient(180deg, rgba(255, 176, 32, 0.05) 0%, var(--bg-surface) 100%);
+        }
+
+        .info-card h4 {
+            font-size: 16px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        ul.feature-list {
+            list-style: none;
+        }
+
+        ul.feature-list li {
+            position: relative;
+            font-size: 20px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            padding-left: 24px;
+            line-height: 1.5;
+        }
+
+        ul.feature-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 10px;
+            width: 6px;
+            height: 6px;
+            background-color: var(--accent-amber);
+            border-radius: 50%;
+        }
+
+        /* Progress Indicator */
+        .progress-container {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--border-color);
+            transition: background-color 0.3s;
+            cursor: pointer;
+        }
+
+        .progress-dot.active {
+            background-color: var(--text-primary);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 176, 32, 0.4); }
+            70% { opacity: 0.7; box-shadow: 0 0 0 10px rgba(255, 176, 32, 0); }
+            100% { opacity: 1; box-shadow: 0 0 0 0 rgba(255, 176, 32, 0); }
+        }
+
+        /* Helper Utilities */
+        .text-cyan { color: var(--accent-cyan); }
+        .text-red { color: var(--accent-red); }
+        .text-amber { color: var(--accent-amber); }
+        .mt-8 { margin-top: 32px; }
+        .mb-0 { margin-bottom: 0 !important; }
+        .text-sm { font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-glow"></div>
+
+    <div class="top-bar">
+        <div><span class="status-dot"></span>SYS_UPLINK: MEETING_ROOM_1</div>
+        <div>PROT: OVERLORD_BRIEFING</div>
+        <div>CLEARANCE: MAXIMUM</div>
+    </div>
+
+    <div class="presentation" id="presentation">
+
+        <!-- SLIDE 1: TITLE -->
+        <div class="slide active">
+            <div class="content-wrapper" style="text-align: center;">
+                <div class="badge red">Restricted Access</div>
+                <h1>Overlord Directive</h1>
+                <p style="font-size: 28px; max-width: 600px; margin: 0 auto;">Sector Allocation & Command Logistics</p>
+                
+                <div class="info-card mt-8 mono" style="max-width: 500px; margin: 60px auto 0; text-align: left; font-size: 14px; color: var(--text-secondary);">
+                    <div style="margin-bottom: 16px;">> Scanning biometrics... <span class="text-cyan">LEADERS VERIFIED</span></div>
+                    <div style="margin-bottom: 16px;">> Establishing secure link... <span class="text-amber">ENCRYPTED</span></div>
+                    <div>> Transmitting classified system data... <span class="text-cyan">READY</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: BURDEN OF COMMAND -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="grid-2 align-start">
+                    <div>
+                        <div class="badge amber">Executive Control</div>
+                        <h2>The Burden of Command</h2>
+                        <p>You are the only individuals authorized to make final architecture decisions for your team.</p>
+                        <p>You are not here to write basic code. You are here to architect survival.</p>
+                    </div>
+                    <div style="padding-top: 60px;">
+                        <div class="info-card warning-card">
+                            <h4 class="text-red">Absolute Accountability</h4>
+                            <p class="mb-0" style="font-size: 20px;">If your team fails to execute, it is because your blueprint was flawed. You must downscale complex system requirements into actionable, analog instructions for your scavengers.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: SECTORS OVERVIEW -->
+        <div class="slide">
+            <div class="content-wrapper" style="text-align: center;">
+                <div class="badge cyan">System Architecture</div>
+                <h2>The 5 Domains</h2>
+                <p style="max-width: 800px; margin: 0 auto;">The grid is divided into five specific survival nodes. You must claim one. None of them function independently. The ecosystem is fragile, and cross-sector integration is mandatory.</p>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: SIGNAL -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="badge cyan">Domain 01</div>
+                <h2>SIGNAL</h2>
+                <p>Telecom, Broadcast & Connectivity Mapping.</p>
+                <div class="grid-2 align-start mt-8">
+                    <div class="info-card">
+                        <h4 class="text-cyan">Core Mandate</h4>
+                        <p class="text-sm mb-0">Re-establish the communication arrays and map connectivity across the wasteland. You must build the broadcasting architecture to keep the sectors connected.</p>
+                    </div>
+                    <div class="info-card warning-card">
+                        <h4 class="text-amber">Critical Dependency</h4>
+                        <p class="text-sm mb-0">Your communication arrays require massive energy spikes. You <strong>cannot broadcast or receive data</strong> until <span class="text-cyan">HARVEST</span> provides the necessary power allocations.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: HARVEST -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="badge cyan">Domain 02</div>
+                <h2>HARVEST</h2>
+                <p>Agriculture, Resource Allocation & Nutrition.</p>
+                <div class="grid-2 align-start mt-8">
+                    <div class="info-card">
+                        <h4 class="text-cyan">Core Mandate</h4>
+                        <p class="text-sm mb-0">Manage the bunker's hydroponics and food security. You are responsible for generating the nutrition and physical resources required to keep the survivors alive.</p>
+                    </div>
+                    <div class="info-card warning-card">
+                        <h4 class="text-amber">Critical Dependency</h4>
+                        <p class="text-sm mb-0">You cannot optimize crop yields or manage rationing blindly. You are entirely dependent on <span class="text-cyan">SIGNAL</span> to provide critical weather and environmental data.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: PULSE -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="badge cyan">Domain 03</div>
+                <h2>PULSE</h2>
+                <p>Healthcare, Triage & Outbreak Detection.</p>
+                <div class="grid-2 align-start mt-8">
+                    <div class="info-card">
+                        <h4 class="text-cyan">Core Mandate</h4>
+                        <p class="text-sm mb-0">Monitor the health of the bunker. You must build the triage logic, track vital signs, and establish outbreak detection protocols to prevent widespread contagion.</p>
+                    </div>
+                    <div class="info-card warning-card">
+                        <h4 class="text-amber">Critical Dependency</h4>
+                        <p class="text-sm mb-0">Medical care is useless if the population starves. You are completely reliant on <span class="text-cyan">HARVEST</span> to provide the nutrition data necessary to sustain the survivors.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: NEXUS -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="badge cyan">Domain 04</div>
+                <h2>NEXUS</h2>
+                <p>Governance, Policy Engine & Census Control.</p>
+                <div class="grid-2 align-start mt-8">
+                    <div class="info-card">
+                        <h4 class="text-cyan">Core Mandate</h4>
+                        <p class="text-sm mb-0">You are the central authority. You must build the policy engines, manage the survivor census, and establish the governing rules for the new society.</p>
+                    </div>
+                    <div class="info-card warning-card">
+                        <h4 class="text-amber">Critical Dependency</h4>
+                        <p class="text-sm mb-0">You cannot enforce quarantine policies or allocate workforce priority without accurate medical tracking. You depend entirely on <span class="text-cyan">PULSE</span> for real-time Health Data.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: ARCHIVE -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="badge cyan">Domain 05</div>
+                <h2>ARCHIVE</h2>
+                <p>Knowledge, Preservation & Skill Registry.</p>
+                <div class="grid-2 align-start mt-8">
+                    <div class="info-card">
+                        <h4 class="text-cyan">Core Mandate</h4>
+                        <p class="text-sm mb-0">You hold the sum of pre-collapse human knowledge. You must structure the databases and map the survivor skill registries so society can rebuild.</p>
+                    </div>
+                    <div class="info-card warning-card">
+                        <h4 class="text-amber">Critical Dependency</h4>
+                        <p class="text-sm mb-0">You are isolated in cold storage. You <strong>cannot push data</strong> to the Core until <span class="text-cyan">NEXUS</span> verifies access clearances and routes your skill data.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 9: RESOURCE CONSEQUENCES -->
+        <div class="slide">
+            <div class="content-wrapper">
+                <div class="grid-2 align-start">
+                    <div>
+                        <div class="badge amber">Entrance Logistics</div>
+                        <h2>Resource Consequences</h2>
+                        <p>The mad dash on the stairwell wasn't just for show. The specific Logic Nodes (sticky notes) your team scavenged carry heavy mechanical weight.</p>
+                    </div>
+                    <div>
+                        <ul class="feature-list">
+                            <li><strong class="text-cyan">Pure Nodes:</strong> A clean logic structure. Grants your team a 5-minute development head start.</li>
+                            <li><strong class="text-red">Corrupted Nodes:</strong> Viral legacy code. Your team begins the hackathon with a 5-minute penalty.</li>
+                            <li><strong class="text-secondary">Blank Nodes:</strong> Dead weight. No bonus, no penalty. Purely cosmetic scavenge.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 10: PEN & PAPER DIRECTIVE -->
+        <div class="slide">
+            <div class="content-wrapper" style="max-width: 900px; margin: 0 auto; text-align: center;">
+                <div class="badge cyan">Immediate Directive</div>
+                <h2>Analog Blueprinting</h2>
+                
+                <div class="info-card" style="text-align: left; margin-top: 40px;">
+                    <h4 class="text-cyan">The Pen & Paper Challenge</h4>
+                    <p style="font-size: 20px; color: var(--text-secondary); margin-bottom: 24px;">Return to the Main Hall. You have a limited window to draw your complete API and database schema on analog A3 paper.</p>
+                    <ul class="feature-list" style="margin-bottom: 0;">
+                        <li>You must downscale the system info for your team.</li>
+                        <li>Your team cannot touch a keyboard until your paper logic is verified.</li>
+                        <li>Go build the grid.</li>
+                    </ul>
+                </div>
+
+                <p class="mono text-secondary" style="font-size: 14px; margin-top: 60px;">
+                    > TERMINATING SECURE LINK... OVERLORDS DISMISSED_
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Progress Indicator dynamically generated by JS -->
+    <div class="progress-container" id="progress"></div>
+
+    <!-- Presentation Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const slides = document.querySelectorAll('.slide');
+            const progressContainer = document.getElementById('progress');
+            let currentSlide = 0;
+
+            // Generate progress dots
+            slides.forEach((_, index) => {
+                const dot = document.createElement('div');
+                dot.classList.add('progress-dot');
+                if (index === 0) dot.classList.add('active');
+                
+                // Allow clicking dots to navigate
+                dot.addEventListener('click', () => goToSlide(index));
+                progressContainer.appendChild(dot);
+            });
+
+            const dots = document.querySelectorAll('.progress-dot');
+
+            function updateProgress() {
+                dots.forEach((dot, index) => {
+                    dot.classList.toggle('active', index === currentSlide);
+                });
+            }
+
+            function goToSlide(index) {
+                if (index < 0 || index >= slides.length) return;
+                
+                slides[currentSlide].classList.remove('active');
+                currentSlide = index;
+                slides[currentSlide].classList.add('active');
+                
+                updateProgress();
+            }
+
+            function nextSlide() {
+                if (currentSlide < slides.length - 1) {
+                    goToSlide(currentSlide + 1);
+                }
+            }
+
+            function prevSlide() {
+                if (currentSlide > 0) {
+                    goToSlide(currentSlide - 1);
+                }
+            }
+
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'Space' || e.key === 'Enter') {
+                    e.preventDefault();
+                    nextSlide();
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevSlide();
+                }
+            });
+
+            // Click navigation
+            document.addEventListener('click', (e) => {
+                if(e.target.classList.contains('progress-dot')) return;
+
+                const clickX = e.clientX;
+                const screenWidth = window.innerWidth;
+                
+                if (clickX > screenWidth / 2) {
+                    nextSlide();
+                } else {
+                    prevSlide();
+                }
+            });
+
+            // Remote control message listener
+            window.addEventListener('message', (e) => {
+                if (e.data && e.data.action === 'goToSlide') {
+                    goToSlide(e.data.index);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

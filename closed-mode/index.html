@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNsCRYPTED | Vault Sealed</title>
+    <meta name="description"
+        content="UNsCRYPTED Hackathon — Secure sector enrollment is closed. Blast doors are permanently sealed.">
+    <link rel="icon" type="image/png" href="Generation_Alpha_Logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --neon: #00ff66;
+            --neon-dim: rgba(0, 255, 102, 0.4);
+            --neon-glow: rgba(0, 255, 102, 0.15);
+            --bg: #030a04;
+            --panel: rgba(4, 16, 6, 0.85);
+            --red: #ff3333;
+            --red-dim: rgba(255, 51, 51, 0.4);
+            --red-glow: rgba(255, 51, 51, 0.15);
+            --amber: #ffaa00;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--neon);
+            font-family: 'Share Tech Mono', 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Matrix rain canvas */
+        #matrixBg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.08;
+            pointer-events: none;
+        }
+
+        /* CRT scanline overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 0, 0, 0.15) 2px,
+                    rgba(0, 0, 0, 0.15) 4px);
+            z-index: 1000;
+            pointer-events: none;
+        }
+
+        /* Flicker */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 255, 102, 0.01);
+            z-index: 999;
+            pointer-events: none;
+            animation: flicker 0.1s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 0.02; }
+            50% { opacity: 0.04; }
+        }
+
+        .container {
+            max-width: 720px;
+            width: 100%;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* Status header */
+        .sys-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            font-size: 0.75rem;
+            color: var(--red-dim);
+            letter-spacing: 2px;
+        }
+
+        .sys-header .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--red);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--red);
+            animation: pulse 1.4s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from {
+                opacity: 0.4;
+                box-shadow: 0 0 4px var(--red);
+            }
+            to {
+                opacity: 1;
+                box-shadow: 0 0 12px var(--red);
+            }
+        }
+
+        /* Terminal text area */
+        #terminal-text {
+            white-space: pre-wrap;
+            line-height: 1.7;
+            font-size: 1.1rem;
+            text-shadow: 0 0 6px var(--neon-glow);
+            min-height: 120px;
+            padding: 0 5px;
+        }
+
+        #terminal-text .warn {
+            color: var(--red);
+            text-shadow: 0 0 8px rgba(255, 51, 51, 0.5);
+        }
+
+        #terminal-text .amber {
+            color: var(--amber);
+        }
+
+        #terminal-text .dim {
+            color: rgba(0, 255, 102, 0.5);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1.1rem;
+            background: var(--neon);
+            vertical-align: bottom;
+            animation: blink 0.8s step-end infinite;
+            box-shadow: 0 0 8px var(--neon);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Lockdown Panel */
+        .lockdown-panel {
+            background: var(--panel);
+            border: 1px solid var(--red-dim);
+            border-radius: 6px;
+            padding: 30px;
+            margin-top: 28px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.8s, transform 0.8s, box-shadow 0.3s;
+            box-shadow: 0 0 20px var(--red-glow);
+            position: relative;
+        }
+
+        .lockdown-panel.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .lockdown-panel:hover {
+            box-shadow: 0 0 30px rgba(255, 51, 51, 0.25), inset 0 0 15px rgba(255, 51, 51, 0.03);
+        }
+
+        .countdown-label {
+            font-size: 0.8rem;
+            color: var(--red);
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(255, 51, 51, 0.4);
+        }
+
+        .countdown-timer {
+            font-size: 2.6rem;
+            word-break: break-all;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+            padding: 16px 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px dashed var(--red-dim);
+            border-radius: 6px;
+            line-height: 1.5;
+            letter-spacing: 2px;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .instructions {
+            font-size: 0.88rem;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.8;
+            text-align: left;
+            border-top: 1px solid rgba(255, 51, 51, 0.2);
+            padding-top: 20px;
+            margin-top: 10px;
+            text-shadow: 0 0 4px rgba(0, 255, 102, 0.2);
+        }
+
+        .instructions strong {
+            color: var(--neon);
+            text-shadow: 0 0 6px var(--neon-dim);
+        }
+
+        /* Post-apocalyptic footer flavor */
+        .footer-lore {
+            margin-top: 40px;
+            font-size: 0.7rem;
+            color: var(--red-dim);
+            text-align: center;
+            letter-spacing: 1.5px;
+            line-height: 1.8;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            #terminal-text {
+                font-size: 0.95rem;
+                min-height: 100px;
+            }
+
+            .countdown-timer {
+                font-size: 2.0rem;
+                padding: 12px 14px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            #terminal-text {
+                font-size: 0.85rem;
+                line-height: 1.6;
+            }
+
+            .countdown-timer {
+                font-size: 1.5rem;
+                padding: 10px;
+                letter-spacing: 1px;
+            }
+
+            .countdown-label {
+                font-size: 0.75rem;
+            }
+
+            .instructions {
+                font-size: 0.8rem;
+            }
+
+            .sys-header {
+                font-size: 0.65rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixBg"></canvas>
+
+    <div class="container">
+        <div class="sys-header">
+            <span class="dot"></span>
+            <span>EMERGENCY SECURE CHANNEL — VAULT SECTOR GAP-2026</span>
+        </div>
+
+        <div id="terminal-text"></div><span class="cursor" id="cursor"></span>
+
+        <!-- Lockdown Panel -->
+        <div class="lockdown-panel" id="lockdownPanel">
+            <div class="countdown-label" id="countdownLabel">// DETONATION / BREACH SEQUENCE ACTIVE COUNTDOWN</div>
+            <div class="countdown-timer" id="countdownTimer">[ 00d : 00h : 00m : 00s ]</div>
+            
+            <div class="instructions">
+                All registered survivor operatives: ensure your <strong>Clearance Pass (Access QR Code)</strong> is saved and loaded on your mobile terminal.<br><br>
+                Physical terminal scans will verify access keys at the vault threshold on <strong>Sunday, May 24th, 09:00 AM IST</strong>.<br>
+                Location Coordinates: <strong>SquareHub Bunker Entrance (210 Havelock Road, Colombo)</strong>.<br><br>
+                Oxygen levels have stabilized. The airlock doors are sealed. Detonation sequence is primed. Rebuilding begins soon.
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-lore">
+        // TRANSMISSION ORIGIN: SECTOR-07 WASTELAND RELAY<br>
+        // BROADCAST CHANNELS COMPROMISED — VAULT IN ISOLATION LOCKDOWN
+    </div>
+
+    <script>
+        // ── Matrix Rain ──
+        const canvas = document.getElementById('matrixBg');
+        const ctx = canvas.getContext('2d');
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        const chars = '01アイウエオカキクケコ$#@%&';
+        const fontSize = 14;
+        let drops = Array(Math.floor(window.innerWidth / fontSize)).fill(1);
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(3, 10, 4, 0.06)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ff3333'; // Vault red matrix rain
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const t = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(t, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 40);
+
+        // ── Elements ──
+        const textEl = document.getElementById('terminal-text');
+        const lockdownPanel = document.getElementById('lockdownPanel');
+        const countdownTimer = document.getElementById('countdownTimer');
+        const countdownLabel = document.getElementById('countdownLabel');
+
+        // ── Typing Sequence (Vault Lockdown) ──
+        const sequence = [
+            { text: "⚠ WARNING: CRITICAL LEVEL 5 BIO-HAZARD DETECTED.", cls: "warn", delay: 900 },
+            { text: "Initiating shelter airlock depressurization...", cls: "", delay: 800 },
+            { text: "Emergency Sector Shield activated: VAL-07 SECURE GATE.", cls: "", delay: 700 },
+            { text: "...", cls: "dim", delay: 600 },
+            { text: "BIOMETRIC SIGNATURE ENROLLMENT IS COMPLETED.", cls: "amber", delay: 1000 },
+            { text: "Blast doors are permanently sealed. Uplink stream terminated.", cls: "warn", delay: 800 },
+            { text: "Detonation system primed. Awaiting breach coordinate alignment...", cls: "", delay: 1000 }
+        ];
+
+        let seqIdx = 0;
+
+        function typeLine(text, cls, idx, cb) {
+            if (idx < text.length) {
+                if (idx === 0 && cls) {
+                    textEl.innerHTML += `<span class="${cls}">`;
+                }
+                textEl.innerHTML = textEl.innerHTML.replace(/<\/span>$/, '') +
+                    text.charAt(idx) + (cls ? '</span>' : '');
+                setTimeout(() => typeLine(text, cls, idx + 1, cb), Math.random() * 20 + 10);
+            } else {
+                textEl.innerHTML += "\n";
+                cb();
+            }
+        }
+
+        function runSequence() {
+            if (seqIdx < sequence.length) {
+                const item = sequence[seqIdx];
+                typeLine(item.text, item.cls, 0, () => {
+                    seqIdx++;
+                    setTimeout(runSequence, item.delay);
+                });
+            } else {
+                setTimeout(() => {
+                    document.getElementById('cursor').style.display = 'none';
+                    lockdownPanel.classList.add('visible');
+                    initCountdown();
+                }, 400);
+            }
+        }
+
+        // ── Countdown Timer ──
+        const targetDate = new Date("2026-05-24T09:00:00+05:30").getTime();
+
+        function initCountdown() {
+            function updateCountdown() {
+                const now = new Date().getTime();
+                const diff = targetDate - now;
+
+                if (diff <= 0) {
+                    countdownTimer.textContent = "[ 00d : 00h : 00m : 00s ]";
+                    countdownTimer.style.textShadow = "0 0 15px #00ff66";
+                    countdownTimer.style.borderColor = "#00ff66";
+                    countdownTimer.style.color = "#00ff66";
+                    countdownLabel.textContent = "// BREACH TIMELINE ACHIEVED — AIRLOCK OPEN";
+                    countdownLabel.style.color = "#00ff66";
+                    return;
+                }
+
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+                const dStr = String(days).padStart(2, '0') + 'd';
+                const hStr = String(hours).padStart(2, '0') + 'h';
+                const mStr = String(mins).padStart(2, '0') + 'm';
+                const sStr = String(secs).padStart(2, '0') + 's';
+
+                countdownTimer.textContent = `[ ${dStr} : ${hStr} : ${mStr} : ${sStr} ]`;
+            }
+
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        }
+
+        // ── Boot ──
+        setTimeout(runSequence, 800);
+    </script>
+
+</body>
+
+</html>
